@@ -1,98 +1,109 @@
-import { Image } from 'expo-image';
-import { Platform, StyleSheet } from 'react-native';
+import { router, useFocusEffect, useLocalSearchParams } from "expo-router";
+import { useCallback, useState } from "react";
+import { Pressable, ScrollView, Text, View, useColorScheme } from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
+import { getPosts } from "../../services/api";
 
-import { HelloWave } from '@/components/hello-wave';
-import ParallaxScrollView from '@/components/parallax-scroll-view';
-import { ThemedText } from '@/components/themed-text';
-import { ThemedView } from '@/components/themed-view';
-import { Link } from 'expo-router';
+export default function Index() {
+  const [posts, setPosts] = useState<any[]>([]);
+  const params = useLocalSearchParams();
 
-export default function HomeScreen() {
+  const colorScheme = useColorScheme();
+  const isDark = colorScheme === "dark";
+  const textColor = isDark ? "#ffffff" : "#000000";
+  const cardBg = isDark ? "#1e1e1e" : "#ffffff";
+  const borderColor = isDark ? "#333333" : "#dddddd";
+  const bgColor = isDark ? "#121212" : "#f2f4f8";
+
+  useFocusEffect(
+    useCallback(() => {
+      if (params.newTitle && params.newBody) {
+        const newPost = {
+          id: `local-${Date.now()}`,
+          title: params.newTitle,
+          body: params.newBody,
+          userId: 1,
+        };
+        setPosts((prev) => [newPost, ...prev]);
+      } else if (posts.length === 0) {
+        getAllPosts();
+      }
+    }, [params])
+  );
+
+  const getAllPosts = () => {
+    getPosts().then((res) => {
+      if (res.status === 200) {
+        setPosts(res.data);
+      }
+    });
+  };
+
   return (
-    <ParallaxScrollView
-      headerBackgroundColor={{ light: '#A1CEDC', dark: '#1D3D47' }}
-      headerImage={
-        <Image
-          source={require('@/assets/images/partial-react-logo.png')}
-          style={styles.reactLogo}
-        />
-      }>
-      <ThemedView style={styles.titleContainer}>
-        <ThemedText type="title">Welcome!</ThemedText>
-        <HelloWave />
-      </ThemedView>
-      <ThemedView style={styles.stepContainer}>
-        <ThemedText type="subtitle">Step 1: Try it</ThemedText>
-        <ThemedText>
-          Edit <ThemedText type="defaultSemiBold">app/(tabs)/index.tsx</ThemedText> to see changes.
-          Press{' '}
-          <ThemedText type="defaultSemiBold">
-            {Platform.select({
-              ios: 'cmd + d',
-              android: 'cmd + m',
-              web: 'F12',
-            })}
-          </ThemedText>{' '}
-          to open developer tools.
-        </ThemedText>
-      </ThemedView>
-      <ThemedView style={styles.stepContainer}>
-        <Link href="/modal">
-          <Link.Trigger>
-            <ThemedText type="subtitle">Step 2: Explore</ThemedText>
-          </Link.Trigger>
-          <Link.Preview />
-          <Link.Menu>
-            <Link.MenuAction title="Action" icon="cube" onPress={() => alert('Action pressed')} />
-            <Link.MenuAction
-              title="Share"
-              icon="square.and.arrow.up"
-              onPress={() => alert('Share pressed')}
-            />
-            <Link.Menu title="More" icon="ellipsis">
-              <Link.MenuAction
-                title="Delete"
-                icon="trash"
-                destructive
-                onPress={() => alert('Delete pressed')}
-              />
-            </Link.Menu>
-          </Link.Menu>
-        </Link>
+    <SafeAreaView style={{ flex: 1, backgroundColor: bgColor }}>
+      <ScrollView
+        contentContainerStyle={{ padding: 16, paddingBottom: 100 }}
+        showsVerticalScrollIndicator={false}
+      >
+        <Text style={{ fontSize: 22, fontWeight: "bold", color: textColor, marginBottom: 4 }}>
+          All Posts
+        </Text>
+        <Text style={{ color: isDark ? "#aaa" : "#666", marginBottom: 16 }}>
+          {posts.length} posts available
+        </Text>
 
-        <ThemedText>
-          {`Tap the Explore tab to learn more about what's included in this starter app.`}
-        </ThemedText>
-      </ThemedView>
-      <ThemedView style={styles.stepContainer}>
-        <ThemedText type="subtitle">Step 3: Get a fresh start</ThemedText>
-        <ThemedText>
-          {`When you're ready, run `}
-          <ThemedText type="defaultSemiBold">npm run reset-project</ThemedText> to get a fresh{' '}
-          <ThemedText type="defaultSemiBold">app</ThemedText> directory. This will move the current{' '}
-          <ThemedText type="defaultSemiBold">app</ThemedText> to{' '}
-          <ThemedText type="defaultSemiBold">app-example</ThemedText>.
-        </ThemedText>
-      </ThemedView>
-    </ParallaxScrollView>
+        {posts.map((post) => (
+          <Pressable
+            key={post.id}
+            style={{
+              backgroundColor: cardBg,
+              padding: 16,
+              borderRadius: 12,
+              borderWidth: 1,
+              borderColor: borderColor,
+              marginBottom: 12,
+              elevation: 2,
+            }}
+            onPress={() =>
+              router.push({
+                pathname: "/postDetail",
+                params: { id: post.id, userId: post.userId },
+              })
+            }
+          >
+            <Text style={{ color: isDark ? "#aaa" : "#888", fontSize: 12, marginBottom: 4 }}>
+              Post #{post.id}
+            </Text>
+            <Text style={{ color: textColor, fontWeight: "bold", fontSize: 15, marginBottom: 6 }}>
+              {post.title}
+            </Text>
+            <Text style={{ color: isDark ? "#bbb" : "#555", fontSize: 13 }} numberOfLines={2}>
+              {post.body}
+            </Text>
+          </Pressable>
+        ))}
+      </ScrollView>
+
+      <Pressable
+        onPress={() => router.push("/addPost")}
+        style={{
+          position: "absolute",
+          bottom: 28,
+          right: 24,
+          backgroundColor: "#007BFF",
+          borderRadius: 50,
+          paddingVertical: 14,
+          paddingHorizontal: 20,
+          flexDirection: "row",
+          alignItems: "center",
+          elevation: 6,
+        }}
+      >
+        <Text style={{ color: "white", fontSize: 22, marginRight: 6 }}>+</Text>
+        <Text style={{ color: "white", fontWeight: "bold", fontSize: 15 }}>
+          Add New Post
+        </Text>
+      </Pressable>
+    </SafeAreaView>
   );
 }
-
-const styles = StyleSheet.create({
-  titleContainer: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-  },
-  stepContainer: {
-    gap: 8,
-    marginBottom: 8,
-  },
-  reactLogo: {
-    height: 178,
-    width: 290,
-    bottom: 0,
-    left: 0,
-    position: 'absolute',
-  },
-});
